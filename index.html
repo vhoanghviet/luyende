@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exam Space - Kho Quản Lý & Luyện Đề Thi</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            transition: background-color 0.5s ease, color 0.3s ease;
+        }
+        
+        /* Hiệu ứng Neon cho Timer */
+        .neon-green {
+            color: #22c55e;
+            text-shadow: 0 0 10px rgba(34, 197, 94, 0.7), 0 0 20px rgba(34, 197, 94, 0.5);
+            animation: pulse 2s infinite alternative;
+        }
+        
+        .neon-red {
+            color: #ef4444;
+            text-shadow: 0 0 10px rgba(239, 68, 68, 0.7), 0 0 20px rgba(239, 68, 68, 0.5);
+            animation: blink 1s infinite alternate;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.9; }
+            100% { opacity: 1; }
+        }
+
+        @keyframes blink {
+            0% { opacity: 0.7; }
+            100% { opacity: 1; filter: brightness(1.2); }
+        }
+
+        /* Glassmorphism hiệu ứng mượt mà */
+        .glass-card {
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s ease;
+        }
+        
+        .glass-card:hover {
+            transform: translateY(-6px);
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white">
+
+    <header class="border-b border-slate-200/10 dark:border-slate-800/80 bg-white/5 dark:bg-slate-900/50 backdrop-blur-md sticky top-0 z-50 transition-colors duration-300">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3 cursor-pointer" onclick="switchView('dashboard')">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center shadow-lg shadow-indigo-500/30 animate-pulse">
+                    <i class="fa-solid fa-graduation-cap text-white text-lg"></i>
+                </div>
+                <span class="text-xl font-bold bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent">ExamSpace</span>
+            </div>
+            
+            <div class="flex items-center gap-4">
+                <button id="themeToggleBtn" onclick="toggleTheme()" class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center hover:scale-105 active:scale-95 transition-all text-slate-700 dark:text-slate-300 border border-slate-200/50 dark:border-slate-700/50 cursor-pointer shadow-sm">
+                    <i class="fa-solid fa-moon dark:hidden text-lg"></i>
+                    <i class="fa-solid fa-sun hidden dark:block text-lg"></i>
+                </button>
+                <button onclick="openModal('createExamModal')" class="bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-600 hover:to-purple-600 text-white px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 shadow-lg shadow-indigo-500/20 hover:shadow-indigo-500/40 transform hover:-translate-y-0.5 transition-all cursor-pointer">
+                    <i class="fa-solid fa-plus text-xs"></i> Thêm đề thi mới
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+        
+        <section id="dashboardView" class="space-y-8 block">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/80 p-5 rounded-2xl flex flex-col md:flex-row gap-4 items-center justify-between shadow-sm transition-colors duration-300">
+                <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">
+                    <span class="text-sm font-medium text-slate-500 dark:text-slate-400"><i class="fa-solid fa-filter mr-1"></i> Bộ lọc:</span>
+                    <select id="filterSubject" onchange="renderExams()" class="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 text-sm rounded-xl px-4 py-2 focus:outline-none focus:border-indigo-500 cursor-pointer">
+                        <option value="All">Tất cả môn học</option>
+                    </select>
+                </div>
+                
+                <div class="flex flex-wrap items-center gap-3 w-full md:w-auto justify-end">
+                    <span class="text-sm font-medium text-slate-500 dark:text-slate-400"><i class="fa-solid fa-sort mr-1"></i> Sắp xếp:</span>
+                    <select id="sortBy" onchange="renderExams()" class="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 text-sm rounded-xl px-4 py-2 focus:outline-none focus:border-indigo-500 cursor-pointer">
+                        <option value="createdAt-desc">Mới thêm gần đây</option>
+                        <option value="score-desc">Điểm số: Giảm dần</option>
+                        <option value="score-asc">Điểm số: Tăng dần</option>
+                        <option value="duration-desc">Thời gian: Lâu nhất</option>
+                        <option value="duration-asc">Thời gian: Ngắn nhất</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="examsGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                </div>
+            
+            <div id="emptyState" class="hidden text-center py-20 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-3xl">
+                <i class="fa-solid fa-folder-open text-5xl text-slate-300 dark:text-slate-700 mb-4"></i>
+                <p class="text-slate-500 dark:text-slate-400 text-lg">Kho đề thi trống. Hãy tạo đề thi mới ngay!</p>
+            </div>
+        </section>
+
+        <section id="workspaceView" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 h-[calc(100vh-140px)]">
+            <div class="lg:col-span-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden flex flex-col shadow-sm transition-colors duration-300">
+                <div class="bg-slate-100 dark:bg-slate-800 px-4 py-3 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center">
+                    <span class="text-sm font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2">
+                        <i class="fa-solid fa-file-pdf text-red-500"></i> <span id="workspaceExamTitle">Đang tải tài liệu...</span>
+                    </span>
+                    <span class="text-xs px-2 py-1 bg-indigo-100 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 font-medium rounded-md" id="workspaceExamSubject">Môn học</span>
+                </div>
+                <div class="flex-grow bg-slate-200 dark:bg-slate-950 flex items-center justify-center relative">
+                    <iframe id="pdfEmbedViewer" class="w-full h-full border-none" src=""></iframe>
+                </div>
+            </div>
+
+            <div class="lg:col-span-4 flex flex-col gap-6">
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 flex flex-col items-center justify-center shadow-md transition-colors duration-300">
+                    <h3 class="text-sm font-semibold tracking-wider text-slate-400 dark:text-slate-500 uppercase mb-3">Thời Gian Còn Lại</h3>
+                    
+                    <div id="timerDisplay" class="text-5xl font-mono font-bold tracking-widest my-4 transition-all duration-300 neon-green">
+                        00:00:00
+                    </div>
+
+                    <div class="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden mb-6 mt-2">
+                        <div id="timerProgressBar" class="h-full bg-gradient-to-r from-emerald-500 to-green-400 transition-all duration-1000 w-full"></div>
+                    </div>
+
+                    <div class="w-full grid grid-cols-2 gap-3">
+                        <button onclick="pauseResumeTimer()" id="pauseTimerBtn" class="bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-medium py-3 px-4 rounded-xl text-sm transition-all flex items-center justify-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-pause"></i> Tạm dừng
+                        </button>
+                        <button onclick="finishExamWorkflow()" class="bg-red-500 hover:bg-red-600 text-white font-semibold py-3 px-4 rounded-xl text-sm shadow-md shadow-red-500/10 hover:shadow-red-500/30 transition-all flex items-center justify-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-check-double"></i> Nộp bài làm
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex-grow flex flex-col shadow-sm transition-colors duration-300">
+                    <div class="flex items-center gap-2 font-semibold text-sm text-slate-700 dark:text-slate-300 mb-3">
+                        <i class="fa-regular fa-pen-to-square text-indigo-500"></i> Nháp câu trả lời khẩn cấp
+                    </div>
+                    <textarea class="w-full flex-grow p-3 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:border-indigo-500 resize-none placeholder:text-slate-400" placeholder="Ghi đáp án nháp tại đây (ví dụ: 1A, 2C, 3D...)"></textarea>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div id="createExamModal" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center hidden opacity-0 transition-opacity duration-300 p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg shadow-2xl transform scale-95 transition-transform duration-300 flex flex-col max-h-[90vh]">
+            <div class="p-5 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50 dark:bg-slate-900/50 rounded-t-2xl">
+                <h2 class="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2"><i class="fa-solid fa-file-circle-plus text-indigo-500"></i> Khởi tạo đề thi mới</h2>
+                <button onclick="closeModal('createExamModal')" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            
+            <form id="createExamForm" onsubmit="handleCreateExam(event)" class="p-6 space-y-4 overflow-y-auto flex-grow">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Tên tiêu đề đề thi</label>
+                    <input type="text" id="examName" required class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-2.5 text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:border-indigo-500 transition-colors" placeholder="Ví dụ: Giữa kì Hệ điều hành - Đề 1">
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Môn học (Tag)</label>
+                        <input type="text" id="examSubject" required class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-2.5 text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:border-indigo-500 transition-colors" placeholder="Ví dụ: C++, Cloud, Math">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Thời gian làm bài (Phút)</label>
+                        <input type="number" id="examDuration" required min="1" max="600" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-2.5 text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:border-indigo-500 transition-colors" placeholder="Ví dụ: 60">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Tài liệu đề thi (File PDF)</label>
+                    <div id="pdfDropZone" class="border-2 border-dashed border-slate-200 dark:border-slate-800 hover:border-indigo-500 dark:hover:border-indigo-500 rounded-xl p-6 text-center cursor-pointer transition-all bg-slate-50 dark:bg-slate-950 relative group">
+                        <input type="file" id="examPdfFile" accept="application/pdf" class="absolute inset-0 opacity-0 cursor-pointer w-full h-full z-10" onchange="handleFileSelect(event)">
+                        <div id="dropZonePrompt" class="space-y-2">
+                            <i class="fa-solid fa-cloud-arrow-up text-3xl text-slate-400 group-hover:text-indigo-500 transition-colors"></i>
+                            <p class="text-sm font-medium text-slate-600 dark:text-slate-300">Nhấn để tải lên hoặc kéo thả tệp tại đây</p>
+                            <p class="text-xs text-slate-400">Chấp nhận định dạng file hệ thống .PDF</p>
+                        </div>
+                        <div id="dropZoneSuccess" class="hidden space-y-1">
+                            <i class="fa-solid fa-circle-check text-3xl text-emerald-500"></i>
+                            <p class="text-sm font-semibold text-emerald-600 dark:text-emerald-400" id="uploadedFileName">Filename.pdf</p>
+                            <p class="text-xs text-slate-400">Sẵn sàng lưu trữ</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-3">
+                    <button type="button" onclick="closeModal('createExamModal')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all cursor-pointer">Hủy bỏ</button>
+                    <button type="submit" class="bg-indigo-500 hover:bg-indigo-600 text-white px-5 py-2 rounded-xl text-sm font-semibold shadow-md shadow-indigo-500/10 hover:shadow-indigo-500/30 transition-all cursor-pointer">Lưu đề thi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="scoreInputModal" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center hidden opacity-0 transition-opacity duration-300 p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl w-full max-w-sm p-6 text-center shadow-2xl transform scale-95 transition-transform duration-300 space-y-5">
+            <div class="w-16 h-16 bg-emerald-100 dark:bg-emerald-950/50 rounded-full flex items-center justify-center mx-auto text-emerald-500 text-2xl shadow-inner animate-bounce">
+                <i class="fa-solid fa-award"></i>
+            </div>
+            <div>
+                <h2 class="text-xl font-bold text-slate-800 dark:text-slate-100">Chúc mừng bạn đã xong bài!</h2>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Hãy chấm điểm và ghi nhận thành tích của mình.</p>
+            </div>
+            
+            <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Điểm số đạt được (0 - 10)</label>
+                <input type="number" id="finalScoreInput" step="0.1" min="0" max="10" required class="w-full bg-slate-50 dark:bg-slate-950 border-2 border-slate-200 dark:border-slate-800 rounded-2xl py-3 px-4 text-center text-2xl font-bold text-indigo-500 dark:text-indigo-400 focus:outline-none focus:border-indigo-500 tracking-wide" placeholder="8.5">
+            </div>
+
+            <button onclick="saveFinalScoreWorkflow()" class="w-full bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-600 hover:to-purple-600 text-white font-bold py-3 rounded-2xl shadow-lg shadow-indigo-500/20 hover:shadow-indigo-500/40 transition-all flex items-center justify-center gap-2 cursor-pointer">
+                Xác nhận & Quay về kho đề
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // State Application 
+        let exams = [];
+        let currentExamId = null;
+        let pdfBase64Data = "";
+        
+        // Timer Variables
+        let timerInterval = null;
+        let timeRemaining = 0; // đơn vị: giây
+        let totalExamSeconds = 0;
+        let isTimerPaused = false;
+
+        // Khởi động ứng dụng tuần tự
+        window.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            loadExamsFromStorage();
+            renderExams();
+            populateSubjectFilter();
+        });
+
+        // 1. QUẢN LÝ LIGHT / DARK MODE
+        function initTheme() {
+            if (localStorage.getItem('theme') === 'light') {
+                document.documentElement.classList.remove('dark');
+            } else {
+                document.documentElement.classList.add('dark');
+            }
+        }
+
+        function toggleTheme() {
+            if (document.documentElement.classList.contains('dark')) {
+                document.documentElement.classList.remove('dark');
+                localStorage.setItem('theme', 'light');
+            } else {
+                document.documentElement.classList.add('dark');
+                localStorage.setItem('theme', 'dark');
+            }
+        }
+
+        // 2. MODAL CONTROLLERS (Hiệu ứng mở mượt mà)
+        function openModal(id) {
+            const modal = document.getElementById(id);
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                modal.firstElementChild.classList.remove('scale-95');
+            }, 10);
+        }
+
+        function closeModal(id) {
+            const modal = document.getElementById(id);
+            modal.classList.add('opacity-0');
+            modal.firstElementChild.classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                if(id === 'createExamModal') resetForm();
+            }, 300);
+        }
+
+        // 3. XỬ LÝ ĐỌC FILE PDF SANG BASE64 ĐỂ LƯU TRỮ LOCALSTORAGE
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (file && file.type === "application/pdf") {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    pdfBase64Data = e.target.result;
+                    document.getElementById('dropZonePrompt').classList.add('hidden');
+                    document.getElementById('dropZoneSuccess').classList.remove('hidden');
+                    document.getElementById('uploadedFileName').innerText = file.name;
+                };
+                reader.readAsDataURL(file);
+            } else {
+                alert("Vui lòng tải lên đúng định dạng file PDF hợp lệ.");
+                event.target.value = '';
+            }
+        }
+
+        function resetForm() {
+            document.getElementById('createExamForm').reset();
+            pdfBase64Data = "";
+            document.getElementById('dropZonePrompt').classList.remove('hidden');
+            document.getElementById('dropZoneSuccess').classList.add('hidden');
+        }
+
+        // 4. THAO TÁC CƠ SỞ DỮ LIỆU LOCALSTORAGE
+        function loadExamsFromStorage() {
+            const stored = localStorage.getItem('exam_space_data');
+            exams = stored ? JSON.parse(stored) : [];
+        }
+
+        function saveExamsToStorage() {
+            localStorage.setItem('exam_space_data', JSON.stringify(exams));
+        }
+
+        // Tạo Đề Thi Mới
+        function handleCreateExam(e) {
+            e.preventDefault();
+            const name = document.getElementById('examName').value.trim();
+            const subject = document.getElementById('examSubject').value.trim();
+            const duration = parseInt(document.getElementById('examDuration').value);
+
+            if (!pdfBase64Data) {
+                alert("Vui lòng đính kèm tài liệu file PDF đề thi.");
+                return;
+            }
+
+            const newExam = {
+                id: 'exam_' + Date.now(),
+                name: name,
+                subject: subject,
+                duration: duration, // phút
+                pdfData: pdfBase64Data,
+                score: null, // Chưa làm bài
+                createdAt: new Date().toISOString()
+            };
+
+            exams.push(newExam);
+            saveExamsToStorage();
+            closeModal('createExamModal');
+            renderExams();
+            populateSubjectFilter();
+        }
+
+        // Xóa đề thi
+        function deleteExam(id, e) {
+            e.stopPropagation(); // Không kích hoạt sự kiện click thẻ cha
+            if(confirm("Bạn có chắc chắn muốn xoá vĩnh viễn đề thi này khỏi kho lưu trữ?")) {
+                exams = exams.filter(item => item.id !== id);
+                saveExamsToStorage();
+                renderExams();
+                populateSubjectFilter();
+            }
+        }
+
+        // 5. GIAO DIỆN HIỂN THỊ KHO ĐỀ THI VÀ SẮP XẾP / LỌC (COMPLEX TAGS FILTER)
+        function populateSubjectFilter() {
+            const filterSelect = document.getElementById('filterSubject');
+            const currentSelected = filterSelect.value;
+            
+            // Lấy danh sách duy nhất các môn học
+            const subjects = ['All', ...new Set(exams.map(e => e.subject))];
+            
+            filterSelect.innerHTML = subjects.map(sub => 
+                `<option value="${sub}">${sub === 'All' ? 'Tất cả môn học' : sub}</option>`
+            ).join('');
+            
+            if (subjects.includes(currentSelected)) {
+                filterSelect.value = currentSelected;
+            }
+        }
+
+        function renderExams() {
+            const grid = document.getElementById('examsGrid');
+            const emptyState = document.getElementById('emptyState');
+            
+            const filterSub = document.getElementById('filterSubject').value;
+            const sortBy = document.getElementById('sortBy').value;
+
+            // Tiến hành lọc dữ liệu theo Tag
+            let processedExams = [...exams];
+            if (filterSub !== 'All') {
+                processedExams = processedExams.filter(e => e.subject === filterSub);
+            }
+
+            // Tiến hành sắp xếp (Sort) dữ liệu linh hoạt
+            const [field, order] = sortBy.split('-');
+            processedExams.sort((a, b) => {
+                let valA = field === 'score' ? (a.score !== null ? parseFloat(a.score) : -1) : a[field];
+                let valB = field === 'score' ? (b.score !== null ? parseFloat(b.score) : -1) : b[field];
+
+                if (typeof valA === 'string') {
+                    return order === 'desc' ? valB.localeCompare(valA) : valA.localeCompare(valB);
+                } else {
+                    return order === 'desc' ? valB - valA : valA - valB;
+                }
+            });
+
+            if(processedExams.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            grid.innerHTML = processedExams.map(exam => {
+                const hasScore = exam.score !== null;
+                const scoreDisplay = hasScore ? `${exam.score}/10` : 'Chưa chấm';
+                const scoreClass = hasScore 
+                    ? (parseFloat(exam.score) >= 5 ? 'text-emerald-500 bg-emerald-500/10' : 'text-rose-500 bg-rose-500/10')
+                    : 'text-slate-400 bg-slate-500/10';
+
+                return `
+                    <div onclick="startExamWorkflow('${exam.id}')" class="glass-card group bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 flex flex-col justify-between h-48 cursor-pointer relative overflow-hidden shadow-sm hover:shadow-xl dark:hover:shadow-indigo-500/5 transition-all">
+                        <div class="absolute top-0 right-0 p-3 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button onclick="deleteExam('${exam.id}', event)" class="text-slate-400 hover:text-red-500 p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-all" title="Xoá đề">
+                                <i class="fa-regular fa-trash-can"></i>
+                            </button>
+                        </div>
+                        
+                        <div>
+                            <span class="inline-block text-xs font-semibold px-2.5 py-1 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 rounded-lg mb-3">
+                                <i class="fa-solid fa-tags text-[10px] mr-1"></i>${exam.subject}
+                            </span>
+                            <h3 class="font-bold text-slate-800 dark:text-slate-100 line-clamp-2 group-hover:text-indigo-500 dark:group-hover:text-indigo-400 transition-colors" title="${exam.name}">
+                                ${exam.name}
+                            </h3>
+                        </div>
+
+                        <div class="flex items-center justify-between border-t border-slate-100 dark:border-slate-800/80 pt-3 mt-4 text-xs">
+                            <span class="text-slate-400 flex items-center gap-1">
+                                <i class="fa-regular fa-clock"></i> ${exam.duration} phút
+                            </span>
+                            <span class="font-bold px-2.5 py-1 rounded-lg ${scoreClass}">
+                                ${scoreDisplay}
+                            </span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // 6. ĐIỀU HƯỚNG VIEW KHÔNG TẢI LẠI TRANG (SPA VIEW SWITCHER)
+        function switchView(viewName) {
+            const dash = document.getElementById('dashboardView');
+            const work = document.getElementById('workspaceView');
+            
+            if (viewName === 'dashboard') {
+                dash.classList.remove('hidden');
+                dash.classList.add('block');
+                work.classList.remove('grid');
+                work.classList.add('hidden');
+                clearInterval(timerInterval); // Dừng timer bảo vệ tài nguyên
+            } else {
+                dash.classList.remove('block');
+                dash.classList.add('hidden');
+                work.classList.remove('hidden');
+                work.classList.add('grid');
+            }
+        }
+
+        // 7. HỆ THỐNG ĐẾM GIỜ LÀM BÀI CHUYÊN NGHIỆP & HIỆU ỨNG NEON ĐỔI MÀU (10%)
+        function startExamWorkflow(id) {
+            const exam = exams.find(e => e.id === id);
+            if (!exam) return;
+
+            currentExamId = id;
+            
+            // Thiết lập thông tin Workspace
+            document.getElementById('workspaceExamTitle').innerText = exam.name;
+            document.getElementById('workspaceExamSubject').innerText = exam.subject;
+            document.getElementById('pdfEmbedViewer').src = exam.pdfData;
+
+            // Khởi tạo thông số đếm ngược thời gian
+            totalExamSeconds = exam.duration * 60;
+            timeRemaining = totalExamSeconds;
+            isTimerPaused = false;
+            document.getElementById('pauseTimerBtn').innerHTML = `<i class="fa-solid fa-pause"></i> Tạm dừng`;
+
+            // Reset UI Timer về trạng thái Ban đầu (Neon xanh lá)
+            const display = document.getElementById('timerDisplay');
+            display.className = "text-5xl font-mono font-bold tracking-widest my-4 transition-all duration-300 neon-green";
+            
+            updateTimerDisplay();
+            
+            // Kích hoạt bộ đếm chạy ngầm định kì
+            clearInterval(timerInterval);
+            timerInterval = setInterval(tickTimer, 1000);
+
+            switchView('workspace');
+        }
+
+        function tickTimer() {
+            if (isTimerPaused) return;
+
+            timeRemaining--;
+            updateTimerDisplay();
+
+            // Tính toán ngưỡng 10% thời gian còn lại
+            const alertThreshold = totalExamSeconds * 0.1;
+            const display = document.getElementById('timerDisplay');
+
+            if (timeRemaining <= alertThreshold) {
+                // Đổi cấu trúc class sang Neon Đỏ cảnh báo nguy hiểm
+                display.classList.remove('neon-green');
+                display.classList.add('neon-red');
+            }
+
+            if (timeRemaining <= 0) {
+                clearInterval(timerInterval);
+                alert("Hết giờ làm bài! Hệ thống tự động chuyển sang nộp bài.");
+                finishExamWorkflow();
+            }
+        }
+
+        function updateTimerDisplay() {
+            const hours = Math.floor(timeRemaining / 3600);
+            const minutes = Math.floor((timeRemaining % 3600) / 60);
+            const seconds = timeRemaining % 60;
+
+            const format = (num) => String(num).padStart(2, '0');
+            document.getElementById('timerDisplay').innerText = `${format(hours)}:${format(minutes)}:${format(seconds)}`;
+
+            // Cập nhật thanh Progress bar tương ứng tỷ lệ % thời gian
+            const percentage = (timeRemaining / totalExamSeconds) * 100;
+            const bar = document.getElementById('timerProgressBar');
+            bar.style.width = `${percentage}%`;
+            
+            if (timeRemaining <= (totalExamSeconds * 0.1)) {
+                bar.className = "h-full bg-gradient-to-r from-red-500 to-rose-400 transition-all duration-1000";
+            } else {
+                bar.className = "h-full bg-gradient-to-r from-emerald-500 to-green-400 transition-all duration-1000";
+            }
+        }
+
+        function pauseResumeTimer() {
+            isTimerPaused = !isTimerPaused;
+            const btn = document.getElementById('pauseTimerBtn');
+            if (isTimerPaused) {
+                btn.innerHTML = `<i class="fa-solid fa-play"></i> Tiếp tục`;
+                btn.classList.replace('bg-slate-100', 'bg-amber-500/10');
+                btn.classList.add('text-amber-500');
+            } else {
+                btn.innerHTML = `<i class="fa-solid fa-pause"></i> Tạm dừng`;
+                btn.classList.remove('text-amber-500');
+                btn.classList.replace('bg-amber-500/10', 'bg-slate-100');
+            }
+        }
+
+        function finishExamWorkflow() {
+            clearInterval(timerInterval);
+            document.getElementById('finalScoreInput').value = '';
+            openModal('scoreInputModal');
+        }
+
+        function saveFinalScoreWorkflow() {
+            const scoreVal = document.getElementById('finalScoreInput').value;
+            if (scoreVal === '' || scoreVal < 0 || scoreVal > 10) {
+                alert("Vui lòng nhập điểm số hợp lệ từ 0 đến 10.");
+                return;
+            }
+
+            // Ghi đè cập nhật điểm số vào Database
+            const examIndex = exams.findIndex(e => e.id === currentExamId);
+            if(examIndex !== -1) {
+                exams[examIndex].score = parseFloat(scoreVal);
+                saveExamsToStorage();
+            }
+
+            closeModal('scoreInputModal');
+            switchView('dashboard');
+            renderExams();
+        }
+    </script>
+</body>
+</html>
